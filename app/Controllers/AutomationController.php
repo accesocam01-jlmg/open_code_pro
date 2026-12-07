@@ -86,14 +86,15 @@ final class AutomationController extends BaseController
         $now = gmdate('Y-m-d H:i:s');
         // Real execution record. We do not execute arbitrary shell commands from web for safety.
         $result = 'Ejecución registrada manualmente desde la consola. Comando configurado: ' . (trim((string)($row['command_text'] ?? '')) ?: '(sin comando)');
-        $status = 'success';
+        $execStatus = 'completed';
+        $autoStatus = 'success';
         $eid = Database::insert('executions', [
             'project_id'=>null,'automation_id'=>$id,'agent_id'=>null,'trigger_type'=>'manual',
-            'input'=>'Run: '.$row['name'],'status'=>$status,'output'=>$result,
+            'input'=>'Run: '.$row['name'],'status'=>$execStatus,'output'=>$result,
             'error'=>null,'started_at'=>$now,'finished_at'=>$now,
             'triggered_by'=>$this->currentUserId(),'created_at'=>$now,
         ]);
-        Database::update('automations', ['last_run_at'=>$now,'last_result'=>$result,'status'=>$status,'updated_at'=>$now], 'id=?', [$id]);
+        Database::update('automations', ['last_run_at'=>$now,'last_result'=>$result,'status'=>$autoStatus,'updated_at'=>$now], 'id=?', [$id]);
         audit('automation_run','automation',$id,'Ejecución registrada: '.$row['name'], ['execution_id'=>$eid]);
         flash('success','Ejecución registrada (real) en el monitor. Por seguridad, los comandos no se ejecutan automáticamente desde la web.');
         redirect('automations/'.$id);
