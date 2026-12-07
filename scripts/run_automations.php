@@ -40,7 +40,11 @@ foreach ($rows as $a) {
         'triggered_by'=>null,'created_at'=>$now,
     ]);
     App\Core\Database::update('automations', ['last_run_at'=>$now,'last_result'=>substr($result,0,1000),'status'=>$status,'updated_at'=>$now], 'id=?', [(int)$a['id']]);
-    audit('automation_cron_run','automation',(int)$a['id'],'Automatización ejecutada por cron: '.$a['name'], ['status'=>$status,'exit'=>$code]);
+        audit('automation_cron_run','automation',(int)$a['id'],'Automatización ejecutada por cron: '.$a['name'], ['status'=>$status,'exit'=>$code]);
+    if ($status === 'failed') {
+        App\Services\NotificationService::notifyAdmins('automation_failed', 'Automatización fallida: '.$a['name'], substr($result,0,300), 'automations/'.(int)$a['id']);
+    }
     $ran++;
 }
-echo "ran=$ran skipped=$skipped\n";
+$overdue = App\Services\NotificationService::checkOverdueTasks();
+echo "ran=$ran skipped=$skipped overdue_notified=$overdue\n";

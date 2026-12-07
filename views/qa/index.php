@@ -61,3 +61,15 @@ $okCount = count(array_filter($checks, static fn ($c) => !empty($c['ok'])));
         </div>
     </article>
 </div>
+
+<?php $alerts = $alerts ?? []; $overdue=(int)($alerts['overdue_tasks']??0); $failed24=(int)($alerts['failed_executions_24h']??0); $unread=(int)($alerts['unread_notifications']??0); ?>
+<div class="card" style="margin-top:18px;">
+    <div class="card-head"><div><h2>Alertas operativas (reales)</h2><p>Señales detectadas desde datos del sistema.</p></div></div>
+    <div class="card-body">
+        <div class="health-list">
+            <div class="health-item <?= $overdue===0?'ok':'bad' ?>"><?= icon($overdue===0?'check-circle':'alert') ?><span>Tareas vencidas</span><span class="detail"><?= $overdue ?> tarea(s) pendiente(s)/en curso vencidas</span></div>
+            <div class="health-item <?= $failed24===0?'ok':'bad' ?>"><?= icon($failed24===0?'check-circle':'alert') ?><span>Ejecuciones fallidas (24h)</span><span class="detail"><?= $failed24 ?> fallo(s)</span></div>
+            <div class="health-item <?= $unread===0?'ok':'bad' ?>"><?= icon($unread===0?'check-circle':'bell') ?><span>Notificaciones sin leer</span><span class="detail"><?= $unread ?> notificación(es)</span></div>
+        </div>
+    </div>
+</div>

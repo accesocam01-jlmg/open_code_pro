@@ -12,6 +12,8 @@ $filters = $filters ?? ['action'=>'','user'=>'','from'=>'','to'=>''];
     <article class="kpi"><div class="kpi-top"><div class="kpi-icon green"><?= icon('user') ?></div></div><div class="kpi-label">Logins hoy</div><div class="kpi-value"><?= e((string) ($stats['logins_today'] ?? 0)) ?></div></article>
     <article class="kpi"><div class="kpi-top"><div class="kpi-icon amber"><?= icon('alert') ?></div></div><div class="kpi-label">Fallos 24 h</div><div class="kpi-value"><?= e((string) ($stats['failed_24h'] ?? 0)) ?></div></article>
     <article class="kpi"><div class="kpi-top"><div class="kpi-icon cyan"><?= icon('terminal') ?></div></div><div class="kpi-label">Ejecuciones</div><div class="kpi-value"><?= e((string) ($stats['executions'] ?? 0)) ?></div><div class="kpi-foot"><strong><?= e((string) ($stats['executions_completed'] ?? 0)) ?></strong> ok · <strong><?= e((string) ($stats['executions_failed'] ?? 0)) ?></strong> fallidas</div></article>
+    <article class="kpi"><div class="kpi-top"><div class="kpi-icon red"><?= icon('clock') ?></div></div><div class="kpi-label">Tareas vencidas</div><div class="kpi-value"><?= e((string) ($stats['overdue_tasks'] ?? 0)) ?></div></article>
+    <article class="kpi"><div class="kpi-top"><div class="kpi-icon amber"><?= icon('bell') ?></div></div><div class="kpi-label">Notif. sin leer</div><div class="kpi-value"><?= e((string) ($stats['unread_notifications'] ?? 0)) ?></div></article>
 </section>
 
 <div class="card">

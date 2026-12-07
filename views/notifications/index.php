@@ -30,8 +30,10 @@
                                     <div class="table-title">
                                         <?php if (empty($n['read_at'])): ?><span class="activity-dot" style="margin-top:0"></span><?php endif; ?>
                                         <span><?= e($n['title']) ?></span>
+                                        <span class="badge badge-muted"><?= e($n['type'] ?? 'info') ?></span>
                                     </div>
                                     <?php if (!empty($n['message'])): ?><div class="table-sub"><?= e($n['message']) ?></div><?php endif; ?>
+                                    <?php if (!empty($n['link'])): ?><div class="table-sub"><a href="<?= e(url((string)$n['link'])) ?>">Ver detalle</a></div><?php endif; ?>
                                 </td>
                                 <td class="muted nowrap"><?= e(time_ago($n['created_at'])) ?></td>
                                 <td class="table-actions">

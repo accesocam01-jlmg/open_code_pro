@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Database;
 use App\Services\GitHubService;
+use App\Services\NotificationService;
 
 final class RepositoryController extends BaseController
 {
@@ -113,7 +114,14 @@ final class RepositoryController extends BaseController
         verify_csrf();
         $id = $this->id($params);
         $repo = $this->findOrFail($id);
-        $this->doSync($repo);
+        try {
+            $this->doSync($repo);
+        } catch (\Throwable $e) {
+            $this->saveAnalysis((int)$repo['id'], 'sync', 'failed', 'Error de sincronización: '.$e->getMessage(), ['error'=>$e->getMessage()], null);
+            NotificationService::notifyAdmins('repo_sync_failed', 'Fallo sync repo: '.$repo['full_name'], $e->getMessage(), 'repositories/'.$id);
+            flash('danger', 'Error al sincronizar: ' . $e->getMessage());
+            redirect('repositories/' . $id);
+        }
         redirect('repositories/' . $id);
     }
 
@@ -129,6 +137,7 @@ final class RepositoryController extends BaseController
             } catch (\Throwable $e) {
                 $fail++;
                 $this->saveAnalysis((int) $repo['id'], 'sync', 'failed', 'Error de sincronización: ' . $e->getMessage(), ['error' => $e->getMessage()], null);
+                \App\Services\NotificationService::notifyAdmins('repo_sync_failed', 'Fallo sync repo: '.$repo['full_name'], $e->getMessage(), 'repositories/'.$repo['id']);
             }
         }
         audit('repositories_synced', 'repository', null, "Sincronización masiva: {$ok} ok, {$fail} fallos", ['ok' => $ok, 'fail' => $fail]);

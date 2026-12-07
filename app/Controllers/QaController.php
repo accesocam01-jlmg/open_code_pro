@@ -44,6 +44,11 @@ final class QaController extends BaseController
             $opencodeJsonDetail = $opencodeJsonOk ? 'JSON válido.' : 'JSON inválido.';
         }
 
+        $overdue = 0; $failedExec24h = 0; $unreadNotifs = 0;
+        try { $overdue = (int) Database::value("SELECT COUNT(*) FROM project_tasks WHERE status IN ('pending','in_progress','blocked') AND due_date IS NOT NULL AND due_date < CURDATE()"); } catch (\Throwable $e) {}
+        try { $failedExec24h = (int) Database::value("SELECT COUNT(*) FROM executions WHERE status='failed' AND created_at >= ?", [gmdate('Y-m-d H:i:s', time()-86400)]); } catch (\Throwable $e) {}
+        try { $unreadNotifs = (int) Database::value("SELECT COUNT(*) FROM notifications WHERE read_at IS NULL"); } catch (\Throwable $e) {}
+
         $checks = [
             [
                 'label' => 'Esquema de base de datos completo',
@@ -96,6 +101,7 @@ final class QaController extends BaseController
             'migrations' => $migrations,
             'tableCount' => count($existing),
             'foreignKeys' => $foreignKeys,
+            'alerts' => ['overdue_tasks'=>$overdue,'failed_executions_24h'=>$failedExec24h,'unread_notifications'=>$unreadNotifs],
         ]);
     }
 }

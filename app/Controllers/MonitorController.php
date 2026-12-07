@@ -49,6 +49,9 @@ final class MonitorController extends BaseController
         $actions = Database::fetchAll('SELECT DISTINCT action FROM audit_logs ORDER BY action');
         $users = Database::fetchAll('SELECT id, name FROM users ORDER BY name');
 
+        $overdue = 0; $unread = 0;
+        try { $overdue = (int) Database::value("SELECT COUNT(*) FROM project_tasks WHERE status IN ('pending','in_progress','blocked') AND due_date IS NOT NULL AND due_date < CURDATE()"); } catch (\Throwable $e) {}
+        try { $unread = (int) Database::value('SELECT COUNT(*) FROM notifications WHERE read_at IS NULL'); } catch (\Throwable $e) {}
         $stats = [
             'audit_total' => (int) Database::value('SELECT COUNT(*) FROM audit_logs'),
             'logins_today' => (int) Database::value(
@@ -62,6 +65,8 @@ final class MonitorController extends BaseController
             'executions' => (int) Database::value('SELECT COUNT(*) FROM executions'),
             'executions_failed' => (int) Database::value("SELECT COUNT(*) FROM executions WHERE status = 'failed'"),
             'executions_completed' => (int) Database::value("SELECT COUNT(*) FROM executions WHERE status = 'completed'"),
+            'overdue_tasks' => $overdue,
+            'unread_notifications' => $unread,
         ];
 
         $executions = Database::fetchAll(
