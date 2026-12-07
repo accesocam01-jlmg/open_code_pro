@@ -19,7 +19,7 @@ final class ChatService
             'model'=>$model,
             'messages'=>array_values($messages),
             'temperature'=>0.2,
-            'max_tokens'=>(int)(getenv('CHAT_MAX_TOKENS') ?: 200),
+            'max_tokens'=>(int)(getenv('CHAT_MAX_TOKENS') ?: 120),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         $ch = curl_init($base . '/chat/completions');
