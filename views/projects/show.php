@@ -87,6 +87,17 @@ foreach ($taskCounts as $row) {
                 </div>
             <?php endif; ?>
 
+            <?php if (can('projects.edit')): ?>
+                <div class="divider"></div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                    <form action="<?= url('projects/' . (int) $project['id'] . '/generate') ?>" method="post" data-confirm="Se creará la estructura base en la ruta local del proyecto (solo si la carpeta no existe o está vacía). ¿Continuar?">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn-primary btn-sm"><?= icon('folder', 'icon icon-sm') ?> Generar estructura</button>
+                    </form>
+                    <span class="muted tiny">Usa la ruta local definida. No sobrescribe proyectos existentes no vacíos.</span>
+                </div>
+            <?php endif; ?>
+
             <?php if (can('projects.delete')): ?>
                 <div class="divider"></div>
                 <form action="<?= url('projects/' . (int) $project['id'] . '/delete') ?>" method="post" data-confirm="¿Eliminar este proyecto? Esta acción no se puede deshacer.">
@@ -158,31 +169,40 @@ foreach ($taskCounts as $row) {
     <article class="card">
         <div class="card-head">
             <div>
-                <h2>Agentes asignados</h2>
-                <p>Agentes vinculados a este proyecto.</p>
+                <h2>Agentes y skills asignados</h2>
+                <p>Vinculación real proyecto ↔ agentes ↔ skills.</p>
             </div>
         </div>
-        <div class="card-body" style="padding-top:12px;">
-            <?php if ($agents === []): ?>
-                <div class="empty" style="padding:18px 0">
-                    <p>No hay agentes asignados todavía. La asignación se gestionará desde el módulo de agentes.</p>
-                </div>
-            <?php else: ?>
-                <div class="table-wrap">
-                    <table class="data">
-                        <thead><tr><th>Agente</th><th>Especialidad</th><th>Rol en proyecto</th><th>Estado</th></tr></thead>
-                        <tbody>
-                            <?php foreach ($agents as $agent): ?>
-                                <tr>
-                                    <td><a href="<?= url('agents/' . (int) $agent['id']) ?>"><?= e($agent['name']) ?></a></td>
-                                    <td class="muted"><?= e($agent['specialty'] ?? '—') ?></td>
-                                    <td class="muted"><?= e($agent['role_in_project'] ?? '—') ?></td>
-                                    <td><?= badge($agent['status']) ?></td>
-                                </tr>
+        <div class="card-body">
+            <h3 style="font-size:13px;margin-bottom:8px">Agentes</h3>
+            <?php if ($agents === []): ?><p class="muted">No hay agentes asignados.</p>
+            <?php else: ?><div class="chip-row" style="margin-bottom:14px"><?php foreach ($agents as $agent): ?><a class="chip" href="<?= url('agents/' . (int) $agent['id']) ?>"><?= e($agent['name']) ?></a><?php endforeach; ?></div><?php endif; ?>
+            <h3 style="font-size:13px;margin:10px 0 8px">Skills</h3>
+            <?php $projectSkills = $projectSkills ?? []; if ($projectSkills === []): ?><p class="muted">No hay skills asignadas.</p>
+            <?php else: ?><div class="chip-row"><?php foreach ($projectSkills as $s): ?><a class="chip" href="<?= url('skills/' . (int) $s['id']) ?>"><?= e($s['name']) ?></a><?php endforeach; ?></div><?php endif; ?>
+
+            <?php if (can('projects.edit')): ?>
+            <div class="divider"></div>
+            <form action="<?= url('projects/' . (int)$project['id'] . '/assign') ?>" method="post">
+                <?= csrf_field() ?>
+                <div class="form-grid">
+                    <div class="field"><label>Agentes</label>
+                        <div style="max-height:180px;overflow:auto;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);">
+                            <?php foreach (($allAgents ?? []) as $a): $aid=(int)$a['id']; ?>
+                                <label class="checkbox"><input type="checkbox" name="agent_ids[]" value="<?= $aid ?>" <?= in_array($aid, $selectedAgents ?? [], true)?'checked':'' ?>><span><?= e($a['name']) ?> <span class="muted tiny">(<?= e($a['specialty']?:'') ?>)</span></span></label>
                             <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                        </div>
+                    </div>
+                    <div class="field"><label>Skills</label>
+                        <div style="max-height:180px;overflow:auto;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--surface-2);">
+                            <?php foreach (($allSkills ?? []) as $sk): $sid=(int)$sk['id']; ?>
+                                <label class="checkbox"><input type="checkbox" name="skill_ids[]" value="<?= $sid ?>" <?= in_array($sid, $selectedSkills ?? [], true)?'checked':'' ?>><span><?= e($sk['name']) ?> <span class="muted tiny">(<?= e($sk['category']?:'') ?>)</span></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
                 </div>
+                <div style="margin-top:12px"><button class="btn btn-primary btn-sm" type="submit">Guardar asignaciones</button></div>
+            </form>
             <?php endif; ?>
         </div>
     </article>

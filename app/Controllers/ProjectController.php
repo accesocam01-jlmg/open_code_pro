@@ -177,6 +177,11 @@ final class ProjectController extends BaseController
              ORDER BY a.created_at DESC, a.id DESC LIMIT 8",
             [(int) $project['id']]
         );
+        $allAgents = Database::fetchAll('SELECT id,name,specialty,status FROM agents ORDER BY name ASC');
+        $allSkills = Database::fetchAll('SELECT id,name,category,status FROM skills ORDER BY category,name ASC');
+        $selectedAgents = array_map(static fn($r)=>(int)$r['id'], $agents);
+        $projectSkills = Database::fetchAll('SELECT s.* FROM project_skills ps JOIN skills s ON s.id=ps.skill_id WHERE ps.project_id=? ORDER BY s.name', [(int)$project['id']]);
+        $selectedSkills = array_map(static fn($r)=>(int)$r['id'], $projectSkills);
 
         $this->render('projects/show', [
             'title' => $project['name'] . ' · ' . config('app.name'),
@@ -190,6 +195,11 @@ final class ProjectController extends BaseController
             'activity' => $activity,
             'types' => self::types(),
             'statuses' => self::statuses(),
+            'allAgents' => $allAgents,
+            'allSkills' => $allSkills,
+            'selectedAgents' => $selectedAgents,
+            'projectSkills' => $projectSkills,
+            'selectedSkills' => $selectedSkills,
         ]);
     }
 
@@ -263,6 +273,42 @@ final class ProjectController extends BaseController
         redirect('projects/' . $id);
     }
 
+    public function assign(array $params): void
+    {
+        verify_csrf();
+        $id = $this->id($params);
+        $project = $this->findOrFail($id);
+        $agentIds = $this->sanitizeIds($_POST['agent_ids'] ?? [], 'agents');
+        $skillIds = $this->sanitizeIds($_POST['skill_ids'] ?? [], 'skills');
+        Database::delete('project_agents', 'project_id = ?', [$id]);
+        foreach ($agentIds as $agentId) {
+            Database::insert('project_agents', ['project_id' => $id, 'agent_id' => $agentId, 'role_in_project' => null, 'created_at' => gmdate('Y-m-d H:i:s')]);
+        }
+        Database::delete('project_skills', 'project_id = ?', [$id]);
+        foreach ($skillIds as $skillId) {
+            Database::insert('project_skills', ['project_id' => $id, 'skill_id' => $skillId]);
+        }
+        audit('project_assigned', 'project', $id, 'Asignaciones actualizadas: ' . $project['name'], ['agents' => $agentIds, 'skills' => $skillIds]);
+        flash('success', 'Agentes y skills asignados.');
+        redirect('projects/' . $id);
+    }
+
+    public function generate(array $params): void
+    {
+        verify_csrf();
+        $id = $this->id($params);
+        $project = $this->findOrFail($id);
+        try {
+            $result = \App\Services\ProjectScaffolder::generate($project);
+            audit('project_generated', 'project', $id, 'Estructura generada: ' . $project['name'], $result);
+            flash('success', 'Estructura generada en ' . $result['path'] . ' (' . count($result['created']) . ' archivos).');
+        } catch (\Throwable $e) {
+            audit('project_generate_failed', 'project', $id, 'Error generando estructura: ' . $e->getMessage());
+            flash('danger', $e->getMessage());
+        }
+        redirect('projects/' . $id);
+    }
+
     public function destroy(array $params): void
     {
         verify_csrf();
@@ -272,6 +318,16 @@ final class ProjectController extends BaseController
         audit('project_deleted', 'project', $id, 'Proyecto eliminado: ' . $project['name']);
         flash('success', 'Proyecto eliminado.');
         redirect('projects');
+    }
+
+    private function sanitizeIds(mixed $value, string $table): array
+    {
+        if (!is_array($value)) return [];
+        $ids = array_values(array_unique(array_filter(array_map('intval', $value), static fn($v)=>$v>0)));
+        if ($ids === []) return [];
+        $ph = implode(',', array_fill(0, count($ids), '?'));
+        $rows = Database::fetchAll("SELECT id FROM {$table} WHERE id IN ({$ph})", $ids);
+        return array_map(static fn($r)=>(int)$r['id'], $rows);
     }
 
     private function findOrFail(int $id): array

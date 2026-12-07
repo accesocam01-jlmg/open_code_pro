@@ -1,0 +1,15 @@
+<?php $mode=$mode??'create'; $command=$command??[]; $agents=$agents??[]; $models=$models??[]; $isEdit=$mode==='edit'; $action=$isEdit?url('commands/'.(int)$command['id']):url('commands'); $val=static fn(string $k,string $d=''):string => (string) old($k,$command[$k]??$d); ?>
+<div class="card"><div class="card-head"><div><h2><?= $isEdit?'Editar comando':'Nuevo comando' ?></h2><p>Plantilla OpenCode. Usa <span class="mono">$ARGUMENTS</span> para parámetros.</p></div></div>
+<div class="card-body"><form action="<?= $action ?>" method="post" data-loading><?= csrf_field() ?>
+  <div class="form-grid">
+    <div class="field"><label>Nombre <span class="req">*</span></label><input class="input mono" name="name" value="<?= e($val('name')) ?>" required maxlength="120" placeholder="/my-command"></div>
+    <div class="field"><label>Categoría</label><input class="input" name="category" value="<?= e($val('category')) ?>" maxlength="80" placeholder="Proyectos, Calidad, Seguridad..."></div>
+    <div class="field full"><label>Descripción</label><textarea class="textarea" name="description" rows="2"><?= e($val('description')) ?></textarea></div>
+    <div class="field"><label>Agente (opcional)</label><select class="select" name="agent_id"><option value="">Sin agente</option><?php foreach($agents as $a): ?><option value="<?= e((string)$a['id']) ?>" <?= (string)$val('agent_id')===(string)$a['id']?'selected':'' ?>><?= e($a['name']) ?></option><?php endforeach; ?></select></div>
+    <div class="field"><label>Modelo (opcional)</label><select class="select" name="model_id"><option value="">Sin modelo</option><?php foreach($models as $m): ?><option value="<?= e((string)$m['id']) ?>" <?= (string)$val('model_id')===(string)$m['id']?'selected':'' ?>><?= e($m['display_name']) ?> (<?= e($m['provider']) ?>/<?= e($m['model_id']) ?>)</option><?php endforeach; ?></select></div>
+    <div class="field"><label>Estado</label><select class="select" name="status"><option value="active" <?= $val('status','active')==='active'?'selected':'' ?>>Activo</option><option value="inactive" <?= $val('status')==='inactive'?'selected':'' ?>>Inactivo</option></select></div>
+    <div class="field"><label>Opciones</label><label class="checkbox" style="margin-top:10px"><input type="checkbox" name="subagent" value="1" <?= ((string)old('subagent',(string)($command['subagent']??'0'))==='1')?'checked':'' ?>><span>Ejecutar como subagent (subtask)</span></label><label class="checkbox" style="margin-top:8px"><input type="checkbox" name="generate_file" value="1" <?= old('generate_file')?'checked':'' ?>><span>Generar archivo .md al guardar</span></label></div>
+    <div class="field full"><label>Plantilla (Markdown) <span class="req">*</span></label><textarea class="textarea mono" name="template" rows="12" required style="font-size:12px"><?= e($val('template')) ?></textarea></div>
+  </div>
+  <div class="form-actions"><a class="btn btn-secondary" href="<?= url($isEdit?'commands/'.(int)$command['id']:'commands') ?>">Cancelar</a><button class="btn btn-primary" type="submit">Guardar</button></div>
+</form></div></div>

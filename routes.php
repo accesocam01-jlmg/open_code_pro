@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 use App\Controllers\AgentController;
 use App\Controllers\AuthController;
+use App\Controllers\CommandController;
 use App\Controllers\DashboardController;
 use App\Controllers\ModelController;
+use App\Controllers\McpController;
 use App\Controllers\ModuleController;
 use App\Controllers\MonitorController;
 use App\Controllers\NotificationController;
@@ -13,6 +15,7 @@ use App\Controllers\ProjectController;
 use App\Controllers\QaController;
 use App\Controllers\RepositoryController;
 use App\Controllers\SearchController;
+use App\Controllers\SkillController;
 use App\Controllers\SecurityController;
 use App\Controllers\SettingsController;
 use App\Controllers\SystemController;
@@ -49,6 +52,8 @@ $router->post('/projects', [ProjectController::class, 'store'], 'projects.create
 $router->get('/projects/{id}', [ProjectController::class, 'show'], 'projects.view');
 $router->get('/projects/{id}/edit', [ProjectController::class, 'edit'], 'projects.edit');
 $router->post('/projects/{id}', [ProjectController::class, 'update'], 'projects.edit');
+$router->post('/projects/{id}/assign', [ProjectController::class, 'assign'], 'projects.edit');
+$router->post('/projects/{id}/generate', [ProjectController::class, 'generate'], 'projects.edit');
 $router->post('/projects/{id}/delete', [ProjectController::class, 'destroy'], 'projects.delete');
 
 // Agents
@@ -88,15 +93,49 @@ $router->get('/repositories/{id}', [RepositoryController::class, 'show'], 'repos
 $router->post('/repositories/{id}/sync', [RepositoryController::class, 'sync'], 'repositories.manage');
 $router->post('/repositories/{id}/analysis', [RepositoryController::class, 'updateAnalysis'], 'repositories.manage');
 
-// Catalog / platform modules (read-only for now)
-$router->get('/skills', [ModuleController::class, 'skills'], 'skills.view');
-$router->get('/skills/{id}', [ModuleController::class, 'skill'], 'skills.view');
-$router->get('/commands', [ModuleController::class, 'commands'], 'commands.view');
-$router->get('/commands/{id}', [ModuleController::class, 'command'], 'commands.view');
-$router->get('/mcp', [ModuleController::class, 'mcp'], 'mcp.view');
-$router->get('/mcp/{id}', [ModuleController::class, 'mcpServer'], 'mcp.view');
+// Skills
+$router->get('/skills', [SkillController::class, 'index'], 'skills.view');
+$router->get('/skills/create', [SkillController::class, 'create'], 'skills.manage');
+$router->post('/skills', [SkillController::class, 'store'], 'skills.manage');
+$router->post('/skills/generate-all', [SkillController::class, 'generateAll'], 'skills.manage');
+$router->post('/skills/import', [SkillController::class, 'import'], 'skills.manage');
+$router->get('/skills/{id}', [SkillController::class, 'show'], 'skills.view');
+$router->get('/skills/{id}/edit', [SkillController::class, 'edit'], 'skills.manage');
+$router->post('/skills/{id}', [SkillController::class, 'update'], 'skills.manage');
+$router->post('/skills/{id}/delete', [SkillController::class, 'destroy'], 'skills.manage');
+$router->post('/skills/{id}/generate', [SkillController::class, 'generate'], 'skills.manage');
+$router->get('/skills/{id}/export', [SkillController::class, 'exportOne'], 'skills.view');
+
+// Commands
+$router->get('/commands', [CommandController::class, 'index'], 'commands.view');
+$router->get('/commands/create', [CommandController::class, 'create'], 'commands.manage');
+$router->post('/commands', [CommandController::class, 'store'], 'commands.manage');
+$router->post('/commands/generate-all', [CommandController::class, 'generateAll'], 'commands.manage');
+$router->get('/commands/{id}', [CommandController::class, 'show'], 'commands.view');
+$router->get('/commands/{id}/edit', [CommandController::class, 'edit'], 'commands.manage');
+$router->post('/commands/{id}', [CommandController::class, 'update'], 'commands.manage');
+$router->post('/commands/{id}/delete', [CommandController::class, 'destroy'], 'commands.manage');
+$router->post('/commands/{id}/generate', [CommandController::class, 'generate'], 'commands.manage');
+// MCP
+$router->get('/mcp', [McpController::class, 'index'], 'mcp.view');
+$router->get('/mcp/create', [McpController::class, 'create'], 'mcp.manage');
+$router->post('/mcp', [McpController::class, 'store'], 'mcp.manage');
+$router->post('/mcp/generate-config', [McpController::class, 'generateConfig'], 'mcp.manage');
+$router->get('/mcp/{id}', [McpController::class, 'show'], 'mcp.view');
+$router->get('/mcp/{id}/edit', [McpController::class, 'edit'], 'mcp.manage');
+$router->post('/mcp/{id}', [McpController::class, 'update'], 'mcp.manage');
+$router->post('/mcp/{id}/delete', [McpController::class, 'destroy'], 'mcp.manage');
+$router->post('/mcp/{id}/toggle', [McpController::class, 'toggle'], 'mcp.manage');
 $router->get('/tools', [ModuleController::class, 'tools'], 'agents.view');
-$router->get('/automations', [ModuleController::class, 'automations'], 'automations.view');
+// Automations
+$router->get('/automations', [AutomationController::class, 'index'], 'automations.view');
+$router->get('/automations/create', [AutomationController::class, 'create'], 'automations.manage');
+$router->post('/automations', [AutomationController::class, 'store'], 'automations.manage');
+$router->get('/automations/{id}', [AutomationController::class, 'show'], 'automations.view');
+$router->get('/automations/{id}/edit', [AutomationController::class, 'edit'], 'automations.manage');
+$router->post('/automations/{id}', [AutomationController::class, 'update'], 'automations.manage');
+$router->post('/automations/{id}/delete', [AutomationController::class, 'destroy'], 'automations.manage');
+$router->post('/automations/{id}/run', [AutomationController::class, 'run'], 'automations.manage');
 
 // Operations
 $router->get('/security', [SecurityController::class, 'index'], 'security.view');

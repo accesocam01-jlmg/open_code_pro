@@ -11,10 +11,10 @@ final class QaController extends BaseController
     {
         $requiredTables = [
             'roles', 'permissions', 'role_permissions', 'users', 'login_attempts',
-            'models', 'projects', 'project_agents', 'agents', 'agent_teams', 'agent_team_members',
+            'models', 'projects', 'project_agents', 'project_skills', 'agents', 'agent_teams', 'agent_team_members',
             'repositories', 'repository_analyses', 'skills', 'commands', 'mcp_servers',
-            'tasks', 'executions', 'audit_logs', 'integrations', 'notifications', 'settings',
-            'schema_migrations',
+            'executions', 'audit_logs', 'integrations', 'notifications', 'settings',
+            'schema_migrations', 'agent_mcp_servers', 'automations',
         ];
 
         $existing = [];
@@ -34,6 +34,15 @@ final class QaController extends BaseController
         $storage = (string) config('storage');
         $opencodeDir = (string) config('opencode.config_dir');
         $testFiles = glob(BASE_PATH . '/tests/*') ?: [];
+
+        $opencodeJson = (string) config('opencode.config_file');
+        $opencodeJsonOk = true;
+        $opencodeJsonDetail = 'No existe todavía.';
+        if (is_file($opencodeJson)) {
+            $decoded = json_decode((string) file_get_contents($opencodeJson), true);
+            $opencodeJsonOk = is_array($decoded);
+            $opencodeJsonDetail = $opencodeJsonOk ? 'JSON válido.' : 'JSON inválido.';
+        }
 
         $checks = [
             [
@@ -65,6 +74,11 @@ final class QaController extends BaseController
                 'label' => 'Suite de pruebas presente',
                 'ok' => $testFiles !== [],
                 'detail' => count($testFiles) . ' archivo(s) en tests/.',
+            ],
+            [
+                'label' => 'opencode.json válido',
+                'ok' => $opencodeJsonOk,
+                'detail' => $opencodeJsonDetail,
             ],
         ];
 

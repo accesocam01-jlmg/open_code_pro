@@ -28,6 +28,110 @@ final class OpenCodeExporter
         return (string) (setting('opencode_config_file', config('opencode.config_file')) ?: config('opencode.config_file'));
     }
 
+    /** @param array<string,mixed> $skill */
+    public static function exportSkill(array $skill): string
+    {
+        $dir = self::skillsDir();
+        $slug = (string) ($skill['slug'] ?? slugify((string) $skill['name']));
+        $skillDir = $dir . '/' . $slug;
+        self::ensureDir($skillDir);
+
+        $frontmatter = [
+            'name' => (string) ($skill['name'] ?? $slug),
+            'description' => (string) ($skill['description'] ?? ''),
+        ];
+        $version = trim((string) ($skill['version'] ?? ''));
+        if ($version !== '') $frontmatter['version'] = $version;
+        $compat = trim((string) ($skill['compatibility'] ?? ''));
+        if ($compat !== '') $frontmatter['compatibility'] = $compat;
+
+        $body = trim((string) ($skill['instructions'] ?? ''));
+        $content = self::yamlFrontmatter($frontmatter) . "\n" . ($body !== '' ? $body . "\n" : "");
+        $file = $skillDir . '/SKILL.md';
+        self::writeFile($file, $content);
+        Database::update('skills', ['config_path' => $file, 'updated_at' => gmdate('Y-m-d H:i:s')], 'id = ?', [(int) $skill['id']]);
+        return $file;
+    }
+
+    /** @param array<string,mixed> $command */
+    public static function exportCommand(array $command): string
+    {
+        $dir = self::commandsDir();
+        self::ensureDir($dir);
+        $slug = (string) ($command['slug'] ?? slugify((string) $command['name']));
+        $file = $dir . '/' . $slug . '.md';
+
+        $frontmatter = [];
+        $desc = trim((string) ($command['description'] ?? ''));
+        if ($desc !== '') $frontmatter['description'] = $desc;
+        $agentSlug = self::resolveAgentSlug($command['agent_id'] ?? null);
+        if ($agentSlug !== null) $frontmatter['agent'] = $agentSlug;
+        $model = self::resolveModel($command['model_id'] ?? null);
+        if ($model !== null) $frontmatter['model'] = $model;
+        if (!empty($command['subagent'])) $frontmatter['subtask'] = true;
+
+        $body = trim((string) ($command['template'] ?? ''));
+        $content = ($frontmatter !== [] ? self::yamlFrontmatter($frontmatter) . "\n" : '') . $body . "\n";
+        self::writeFile($file, $content);
+        Database::update('commands', ['config_path' => $file, 'updated_at' => gmdate('Y-m-d H:i:s')], 'id = ?', [(int) $command['id']]);
+        return $file;
+    }
+
+    private static function resolveAgentSlug(mixed $agentId): ?string
+    {
+        $id = (int) $agentId;
+        if ($id <= 0) return null;
+        $row = Database::fetch('SELECT slug FROM agents WHERE id = ?', [$id]);
+        return $row ? (string) $row['slug'] : null;
+    }
+
+    public static function exportMcpConfig(): string
+    {
+        $configFile = self::configFile();
+        $dir = dirname($configFile);
+        self::ensureDir($dir);
+
+        $config = [];
+        if (is_file($configFile)) {
+            $raw = file_get_contents($configFile);
+            $decoded = json_decode((string) $raw, true);
+            if (is_array($decoded)) $config = $decoded;
+        }
+        if (!isset($config['mcp']) || !is_array($config['mcp'])) $config['mcp'] = [];
+        if (!isset($config['mcp']['servers']) || !is_array($config['mcp']['servers'])) $config['mcp']['servers'] = [];
+
+        $rows = Database::fetchAll('SELECT * FROM mcp_servers ORDER BY name ASC');
+        foreach ($rows as $row) {
+            $name = (string) $row['name'];
+            $entry = [
+                'type' => $row['transport'] === 'remote' ? 'remote' : 'local',
+                'enabled' => (int) $row['enabled'] === 1,
+            ];
+            if ($entry['type'] === 'local') {
+                $cmd = self::decodeJson($row['command'] ?? null);
+                if (is_array($cmd)) $entry['command'] = array_values($cmd);
+                $env = self::decodeJson($row['environment'] ?? null);
+                if (is_array($env) && $env !== []) $entry['environment'] = $env;
+            } else {
+                $url = trim((string) ($row['url'] ?? ''));
+                if ($url !== '') $entry['url'] = $url;
+                $headers = self::decodeJson($row['headers'] ?? null);
+                if (is_array($headers) && $headers !== []) $entry['headers'] = $headers;
+                $env = self::decodeJson($row['environment'] ?? null);
+                if (is_array($env) && $env !== []) $entry['environment'] = $env;
+            }
+            $config['mcp']['servers'][$name] = $entry;
+            Database::update('mcp_servers', ['config_path' => $configFile, 'updated_at' => gmdate('Y-m-d H:i:s')], 'id = ?', [(int) $row['id']]);
+        }
+
+        // backup before write
+        if (is_file($configFile)) {
+            @copy($configFile, $configFile . '.bak-' . date('YmdHis'));
+        }
+        self::writeFile($configFile, json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n");
+        return $configFile;
+    }
+
     /** @param array<string,mixed> $agent */
     public static function exportAgent(array $agent): string
     {
