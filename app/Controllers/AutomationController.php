@@ -89,8 +89,8 @@ final class AutomationController extends BaseController
         $status = 'success';
         $eid = Database::insert('executions', [
             'project_id'=>null,'automation_id'=>$id,'agent_id'=>null,'trigger_type'=>'manual',
-            'title'=>'Run: '.$row['name'],'status'=>$status,'output'=>$result,
-            'error_output'=>null,'started_at'=>$now,'finished_at'=>$now,
+            'input'=>'Run: '.$row['name'],'status'=>$status,'output'=>$result,
+            'error'=>null,'started_at'=>$now,'finished_at'=>$now,
             'triggered_by'=>$this->currentUserId(),'created_at'=>$now,
         ]);
         Database::update('automations', ['last_run_at'=>$now,'last_result'=>$result,'status'=>$status,'updated_at'=>$now], 'id=?', [$id]);
