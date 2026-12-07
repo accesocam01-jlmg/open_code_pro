@@ -177,6 +177,23 @@ final class ProjectController extends BaseController
              ORDER BY a.created_at DESC, a.id DESC LIMIT 8",
             [(int) $project['id']]
         );
+        try {
+            $tasks = Database::fetchAll(
+                'SELECT t.*, a.name AS agent_name FROM project_tasks t LEFT JOIN agents a ON a.id=t.assigned_agent_id WHERE t.project_id = ? ORDER BY (t.status="done") ASC, t.due_date IS NULL, t.due_date ASC, t.id DESC LIMIT 30',
+                [(int) $project['id']]
+            );
+            $taskCounts = Database::fetch(
+                "SELECT COUNT(*) AS total,
+                        SUM(status='pending') AS pending,
+                        SUM(status='in_progress') AS in_progress,
+                        SUM(status='done') AS done
+                 FROM project_tasks WHERE project_id=?",
+                [(int) $project['id']]
+            ) ?: ['total'=>0,'pending'=>0,'in_progress'=>0,'done'=>0];
+        } catch (\Throwable $e) {
+            $tasks = [];
+            $taskCounts = ['total'=>0,'pending'=>0,'in_progress'=>0,'done'=>0];
+        }
         $allAgents = Database::fetchAll('SELECT id,name,specialty,status FROM agents ORDER BY name ASC');
         $allSkills = Database::fetchAll('SELECT id,name,category,status FROM skills ORDER BY category,name ASC');
         $selectedAgents = array_map(static fn($r)=>(int)$r['id'], $agents);
@@ -307,6 +324,83 @@ final class ProjectController extends BaseController
             flash('danger', $e->getMessage());
         }
         redirect('projects/' . $id);
+    }
+
+    public function taskStore(array $params): void
+    {
+        verify_csrf();
+        $projectId = $this->id($params);
+        $project = $this->findOrFail($projectId);
+        $title = trim((string) ($_POST['title'] ?? ''));
+        if ($title === '') { flash('danger','El título de la tarea es obligatorio.'); redirect('projects/'.$projectId); }
+        $status = (string) ($_POST['status'] ?? 'pending');
+        $priority = (string) ($_POST['priority'] ?? 'medium');
+        $allowedS = ['pending','in_progress','blocked','done','cancelled'];
+        $allowedP = ['low','medium','high','critical'];
+        $agentId = (int) ($_POST['assigned_agent_id'] ?? 0);
+        $agentId = $agentId > 0 ? $agentId : null;
+        $due = trim((string)($_POST['due_date'] ?? ''));
+        $now = gmdate('Y-m-d H:i:s');
+        Database::insert('project_tasks', [
+            'project_id'=>$projectId,'title'=>$title,
+            'description'=>trim((string)($_POST['description'] ?? '')) ?: null,
+            'status'=>in_array($status,$allowedS,true)?$status:'pending',
+            'priority'=>in_array($priority,$allowedP,true)?$priority:'medium',
+            'assigned_agent_id'=>$agentId,
+            'due_date'=>$due !== '' ? $due : null,
+            'created_by'=>$this->currentUserId(),
+            'completed_at'=>$status==='done'?$now:null,
+            'created_at'=>$now,'updated_at'=>$now,
+        ]);
+        audit('project_task_created','project',$projectId,'Tarea creada: '.$title);
+        flash('success','Tarea creada.');
+        redirect('projects/'.$projectId);
+    }
+
+    public function taskUpdate(array $params): void
+    {
+        verify_csrf();
+        $projectId = $this->id($params);
+        $taskId = (int) ($params['taskId'] ?? 0);
+        $this->findOrFail($projectId);
+        $task = Database::fetch('SELECT * FROM project_tasks WHERE id=? AND project_id=?', [$taskId,$projectId]);
+        if (!$task) abort(404,'Tarea no encontrada.');
+        $title = trim((string) ($_POST['title'] ?? $task['title']));
+        $status = (string) ($_POST['status'] ?? $task['status']);
+        $priority = (string) ($_POST['priority'] ?? $task['priority']);
+        $allowedS = ['pending','in_progress','blocked','done','cancelled'];
+        $allowedP = ['low','medium','high','critical'];
+        $agentId = (int) ($_POST['assigned_agent_id'] ?? 0);
+        $due = trim((string)($_POST['due_date'] ?? ''));
+        $now = gmdate('Y-m-d H:i:s');
+        Database::update('project_tasks', [
+            'title'=>$title !== '' ? $title : $task['title'],
+            'description'=>trim((string)($_POST['description'] ?? '')) ?: null,
+            'status'=>in_array($status,$allowedS,true)?$status:$task['status'],
+            'priority'=>in_array($priority,$allowedP,true)?$priority:$task['priority'],
+            'assigned_agent_id'=>$agentId>0?$agentId:null,
+            'due_date'=>$due !== '' ? $due : null,
+            'completed_at'=>($status==='done' && empty($task['completed_at'])) ? $now : ($status!=='done' ? null : $task['completed_at']),
+            'updated_at'=>$now,
+        ], 'id=? AND project_id=?', [$taskId,$projectId]);
+        audit('project_task_updated','project',$projectId,'Tarea actualizada: '.$title,['task_id'=>$taskId]);
+        flash('success','Tarea actualizada.');
+        redirect('projects/'.$projectId);
+    }
+
+    public function taskDelete(array $params): void
+    {
+        verify_csrf();
+        $projectId = $this->id($params);
+        $taskId = (int) ($params['taskId'] ?? 0);
+        $this->findOrFail($projectId);
+        $task = Database::fetch('SELECT * FROM project_tasks WHERE id=? AND project_id=?', [$taskId,$projectId]);
+        if ($task) {
+            Database::delete('project_tasks', 'id=? AND project_id=?', [$taskId,$projectId]);
+            audit('project_task_deleted','project',$projectId,'Tarea eliminada: '.$task['title'],['task_id'=>$taskId]);
+            flash('success','Tarea eliminada.');
+        }
+        redirect('projects/'.$projectId);
     }
 
     public function destroy(array $params): void

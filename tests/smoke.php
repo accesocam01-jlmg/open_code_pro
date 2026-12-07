@@ -17,7 +17,7 @@ $_SESSION['user_id'] = 1; $_SESSION['_csrf'] = 'test';
 
 $ok('DB connection', (bool) App\Core\Database::fetch('SELECT 1 AS ok'));
 $ok('migrations table', (bool) App\Core\Database::fetch("SHOW TABLES LIKE 'schema_migrations'"));
-foreach (['users','roles','agents','projects','repositories','skills','commands','mcp_servers','automations','audit_logs'] as $t) {
+foreach (['users','roles','agents','projects','project_tasks','repositories','skills','commands','mcp_servers','automations','audit_logs'] as $t) {
     $ok("table:$t", count(App\Core\Database::fetchAll("SHOW TABLES LIKE '$t'")) === 1);
 }
 $ok('admin user exists', (int) App\Core\Database::value("SELECT COUNT(*) FROM users WHERE email='admin@opencode.local'") >= 1);

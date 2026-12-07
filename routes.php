@@ -54,6 +54,9 @@ $router->get('/projects/{id}/edit', [ProjectController::class, 'edit'], 'project
 $router->post('/projects/{id}', [ProjectController::class, 'update'], 'projects.edit');
 $router->post('/projects/{id}/assign', [ProjectController::class, 'assign'], 'projects.edit');
 $router->post('/projects/{id}/generate', [ProjectController::class, 'generate'], 'projects.edit');
+$router->post('/projects/{id}/tasks', [ProjectController::class, 'taskStore'], 'projects.edit');
+$router->post('/projects/{id}/tasks/{taskId}', [ProjectController::class, 'taskUpdate'], 'projects.edit');
+$router->post('/projects/{id}/tasks/{taskId}/delete', [ProjectController::class, 'taskDelete'], 'projects.edit');
 $router->post('/projects/{id}/delete', [ProjectController::class, 'destroy'], 'projects.delete');
 
 // Agents

@@ -11,7 +11,7 @@ final class QaController extends BaseController
     {
         $requiredTables = [
             'roles', 'permissions', 'role_permissions', 'users', 'login_attempts',
-            'models', 'projects', 'project_agents', 'project_skills', 'agents', 'agent_teams', 'agent_team_members',
+            'models', 'projects', 'project_agents', 'project_skills', 'project_tasks', 'agents', 'agent_teams', 'agent_team_members',
             'repositories', 'repository_analyses', 'skills', 'commands', 'mcp_servers',
             'executions', 'audit_logs', 'integrations', 'notifications', 'settings',
             'schema_migrations', 'agent_mcp_servers', 'automations',
