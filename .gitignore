@@ -1,0 +1,10 @@
+/.env
+/.env.*
+!.env.example
+/storage/logs/*
+/storage/cache/*
+/storage/generated/*
+/storage/uploads/*
+!.gitkeep
+/database/*.sqlite
+/vendor/

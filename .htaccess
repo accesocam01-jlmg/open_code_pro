@@ -1,0 +1,35 @@
+# OpenCode Enterprise
+# Force HTTPS and route requests through index.php.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /opencode-enterprise/
+
+    # Force HTTPS (including behind XAMPP/localhost setups).
+    RewriteCond %{HTTPS} off
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Block sensitive directories.
+    RewriteRule ^(app|config|database|docs|setup|tests|storage|views|bin)/ - [F,L,NC]
+
+    # Block hidden files and sensitive file types.
+    RewriteRule (^|/)\. - [F,L,NC]
+    RewriteRule \.(env|sql|sqlite|log|md|sh|lock|ini)$ - [F,L,NC]
+
+    # Serve existing files/assets directly.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Front controller.
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+Options -Indexes
