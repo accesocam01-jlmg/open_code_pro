@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Controllers\AgentController;
 use App\Controllers\AuthController;
 use App\Controllers\AutomationController;
+use App\Controllers\ChatController;
 use App\Controllers\CommandController;
 use App\Controllers\DashboardController;
 use App\Controllers\ModelController;
@@ -140,6 +141,12 @@ $router->get('/automations/{id}/edit', [AutomationController::class, 'edit'], 'a
 $router->post('/automations/{id}', [AutomationController::class, 'update'], 'automations.manage');
 $router->post('/automations/{id}/delete', [AutomationController::class, 'destroy'], 'automations.manage');
 $router->post('/automations/{id}/run', [AutomationController::class, 'run'], 'automations.manage');
+
+// Chatbot
+$router->get('/chat', [ChatController::class, 'index'], 'chat.view');
+$router->post('/chat', [ChatController::class, 'store'], 'chat.view');
+$router->post('/chat/{id}/send', [ChatController::class, 'send'], 'chat.view');
+$router->post('/chat/{id}/delete', [ChatController::class, 'destroy'], 'chat.view');
 
 // Operations
 $router->get('/security', [SecurityController::class, 'index'], 'security.view');

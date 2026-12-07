@@ -8,6 +8,7 @@ $nav = [
         'items' => [
             ['route' => '', 'label' => 'Dashboard', 'icon' => 'dashboard', 'permission' => 'dashboard.view', 'match' => ''],
             ['route' => 'projects', 'label' => 'Proyectos', 'icon' => 'folder', 'permission' => 'projects.view', 'match' => 'projects'],
+            ['route' => 'chat', 'label' => 'Chatbot', 'icon' => 'terminal', 'permission' => 'chat.view', 'match' => 'chat'],
         ],
     ],
     [
