@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Controllers\AgentController;
 use App\Controllers\AuthController;
+use App\Controllers\AutomationController;
 use App\Controllers\CommandController;
 use App\Controllers\DashboardController;
 use App\Controllers\ModelController;
