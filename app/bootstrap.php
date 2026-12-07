@@ -3,6 +3,20 @@ declare(strict_types=1);
 
 define('BASE_PATH', dirname(__DIR__));
 
+// Load .env (KEY=VALUE) if present; does not override existing env.
+$__envFile = BASE_PATH . '/.env';
+if (is_file($__envFile) && is_readable($__envFile)) {
+    foreach (file($__envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $__line) {
+        $__line = trim((string)$__line);
+        if ($__line === '' || str_starts_with($__line, '#') || !str_contains($__line, '=')) continue;
+        [$__k, $__v] = explode('=', $__line, 2);
+        $__k = trim($__k); $__v = trim($__v);
+        if ($__k === '') continue;
+        if ((str_starts_with($__v, '"') && str_ends_with($__v, '"')) || (str_starts_with($__v, "'") && str_ends_with($__v, "'"))) $__v = substr($__v, 1, -1);
+        if (getenv($__k) === false) { putenv($__k . '=' . $__v); $_ENV[$__k] = $__v; $_SERVER[$__k] = $__v; }
+    }
+}
+
 $GLOBALS['__config'] = require BASE_PATH . '/config/config.php';
 $__config = $GLOBALS['__config'];
 
