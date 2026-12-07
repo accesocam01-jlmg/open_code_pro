@@ -10,3 +10,8 @@
 - Exportaciones OpenCode: backup antes de escribir `opencode.json`; no sobrescribe proyectos no vacíos.
 - La UI no ejecuta comandos arbitrarios del sistema. Acciones destructivas requieren confirmación.
 - Revisar permisos de `/opt/lampp/htdocs/opencode-enterprise/.env` y `/opt/lampp/var/opencode-enterprise`.
+
+## Automatización (cron)
+- `scripts/run_automations.php` ejecuta solo comandos allowlisted (actualmente `php tests/smoke.php`, `php database/migrate.php`) para automatizaciones habilitadas, y registra ejecuciones reales.
+- Cron del sistema instalado: `/etc/cron.d/opencode-enterprise` (cada 15 min, usuario `daemon`).
+- No se ejecutan comandos arbitrarios desde web ni desde cron.
